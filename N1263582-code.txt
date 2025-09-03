@@ -1,0 +1,703 @@
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:19.969149Z","iopub.execute_input":"2025-04-02T12:17:19.969571Z","iopub.status.idle":"2025-04-02T12:17:22.871479Z","shell.execute_reply.started":"2025-04-02T12:17:19.969540Z","shell.execute_reply":"2025-04-02T12:17:22.870460Z"}}
+# This Python 3 environment comes with many helpful analytics libraries installed
+# It is defined by the kaggle/python Docker image: https://github.com/kaggle/docker-python
+# For example, here's several helpful packages to load
+
+import numpy as nmp 
+import pandas as pnd 
+from sklearn.preprocessing import *
+import seaborn as sbn
+import matplotlib.pyplot as pt
+from sklearn.preprocessing import *
+from sklearn.cluster import * 
+from sklearn.preprocessing import *
+from yellowbrick.cluster import *
+from sklearn.neighbors import *
+from sklearn.model_selection import *
+import sklearn.model_selection as selection_model
+from yellowbrick.cluster import * 
+from sklearn.tree import *
+from sklearn import tree
+from sklearn.model_selection import *
+from sklearn.linear_model import *
+from sklearn.metrics import *
+from sklearn.ensemble import *
+from sklearn.metrics import *
+
+stack_overflow_data_frame = pnd.read_csv("/kaggle/input/stack-overflow-annual-developer-survey-2024/survey_results_public.csv")  
+stack_overflow_data_frame.info() 
+stack_overflow_data_frame.head()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:22.872550Z","iopub.execute_input":"2025-04-02T12:17:22.872876Z","iopub.status.idle":"2025-04-02T12:17:22.878038Z","shell.execute_reply.started":"2025-04-02T12:17:22.872847Z","shell.execute_reply":"2025-04-02T12:17:22.876999Z"}}
+column_list = stack_overflow_data_frame.columns.tolist()
+print(column_list)
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:22.879964Z","iopub.execute_input":"2025-04-02T12:17:22.880228Z","iopub.status.idle":"2025-04-02T12:17:22.900013Z","shell.execute_reply.started":"2025-04-02T12:17:22.880205Z","shell.execute_reply":"2025-04-02T12:17:22.898972Z"}}
+print(stack_overflow_data_frame.dtypes)
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:22.901593Z","iopub.execute_input":"2025-04-02T12:17:22.901982Z","iopub.status.idle":"2025-04-02T12:17:23.008190Z","shell.execute_reply.started":"2025-04-02T12:17:22.901928Z","shell.execute_reply":"2025-04-02T12:17:23.007136Z"}}
+categorical_columns_list = stack_overflow_data_frame.select_dtypes(include=['object']).columns.tolist()
+numerical_columns_list = stack_overflow_data_frame.select_dtypes(include=['int64', 'float64']).columns.tolist()
+
+print("Categorical Columns:", categorical_columns_list)
+print("Numerical Columns:", numerical_columns_list)
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:23.009298Z","iopub.execute_input":"2025-04-02T12:17:23.009672Z","iopub.status.idle":"2025-04-02T12:17:23.049450Z","shell.execute_reply.started":"2025-04-02T12:17:23.009632Z","shell.execute_reply":"2025-04-02T12:17:23.048320Z"}}
+desired_columns = ["Employment", "EdLevel", "OrgSize", "DevType", "LanguageHaveWorkedWith", "Country", "Age", "WorkExp", "YearsCodePro"]
+emptyValue_total = stack_overflow_data_frame[desired_columns].isnull().sum()
+print (emptyValue_total)
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:23.050454Z","iopub.execute_input":"2025-04-02T12:17:23.050806Z","iopub.status.idle":"2025-04-02T12:17:23.654249Z","shell.execute_reply.started":"2025-04-02T12:17:23.050779Z","shell.execute_reply":"2025-04-02T12:17:23.653269Z"}}
+
+duplicates = stack_overflow_data_frame.duplicated().sum()
+print(duplicates)
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:23.655154Z","iopub.execute_input":"2025-04-02T12:17:23.655446Z","iopub.status.idle":"2025-04-02T12:17:23.784542Z","shell.execute_reply.started":"2025-04-02T12:17:23.655423Z","shell.execute_reply":"2025-04-02T12:17:23.783700Z"}}
+stack_overflow_data_frame["Age"] = stack_overflow_data_frame["Age"].fillna(stack_overflow_data_frame["Age"].mode().sum())
+stack_overflow_data_frame["Employment"] = stack_overflow_data_frame["Employment"].fillna(stack_overflow_data_frame["Employment"].mode().sum())
+stack_overflow_data_frame["EdLevel"] = stack_overflow_data_frame["EdLevel"].fillna(stack_overflow_data_frame["EdLevel"].mode().sum())
+stack_overflow_data_frame["OrgSize"] = stack_overflow_data_frame["OrgSize"].fillna(stack_overflow_data_frame["OrgSize"].mode().sum())
+stack_overflow_data_frame["DevType"] = stack_overflow_data_frame["DevType"].fillna(stack_overflow_data_frame["DevType"].mode().sum())
+stack_overflow_data_frame["LanguageHaveWorkedWith"] = stack_overflow_data_frame["LanguageHaveWorkedWith"].fillna(stack_overflow_data_frame["LanguageHaveWorkedWith"].mode().sum())
+stack_overflow_data_frame["Country"] = stack_overflow_data_frame["Country"].fillna(stack_overflow_data_frame["Country"].mode().sum())
+stack_overflow_data_frame = stack_overflow_data_frame.dropna(subset=["WorkExp"])
+stack_overflow_data_frame["YearsCodePro"] = stack_overflow_data_frame["YearsCodePro"].fillna(stack_overflow_data_frame["YearsCodePro"].mode().sum())
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:23.788012Z","iopub.execute_input":"2025-04-02T12:17:23.788290Z","iopub.status.idle":"2025-04-02T12:17:23.813932Z","shell.execute_reply.started":"2025-04-02T12:17:23.788268Z","shell.execute_reply":"2025-04-02T12:17:23.812952Z"}}
+empty_data = stack_overflow_data_frame[desired_columns].isnull().sum()
+print("null values\n",empty_data)
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:23.815693Z","iopub.execute_input":"2025-04-02T12:17:23.816067Z","iopub.status.idle":"2025-04-02T12:17:23.992401Z","shell.execute_reply.started":"2025-04-02T12:17:23.816021Z","shell.execute_reply":"2025-04-02T12:17:23.991092Z"}}
+age = stack_overflow_data_frame[["Age"]].copy()
+age_mapping_groups = {
+    "Under 18 years old": 17,
+    "18-24 years old": 21,
+    "25-34 years old": 30,
+    "35-44 years old": 40,
+    "45-54 years old": 50,
+    "55-64 years old": 60,
+    "65 years or older": 70,
+    "Prefer not to say" : nmp.nan
+}
+age["Age"] = age["Age"].map(age_mapping_groups)
+pt.figure(figsize=(6, 4))
+sbn.boxplot(y=age["Age"])
+pt.title("Age Column box plot")
+pt.ylabel("Age")
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:23.993471Z","iopub.execute_input":"2025-04-02T12:17:23.993867Z","iopub.status.idle":"2025-04-02T12:17:24.143841Z","shell.execute_reply.started":"2025-04-02T12:17:23.993828Z","shell.execute_reply":"2025-04-02T12:17:24.142724Z"}}
+
+pt.figure(figsize=(6, 4))
+sbn.boxplot(y=stack_overflow_data_frame["WorkExp"])
+pt.title("WorkExp Column Box plot")
+pt.ylabel("WorkExp")
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:24.144766Z","iopub.execute_input":"2025-04-02T12:17:24.145066Z","iopub.status.idle":"2025-04-02T12:17:24.314145Z","shell.execute_reply.started":"2025-04-02T12:17:24.145039Z","shell.execute_reply":"2025-04-02T12:17:24.313058Z"}}
+years_code_pro = stack_overflow_data_frame[["YearsCodePro"]].copy()
+
+years_code_mapping_groups = {
+    "Less than 1 year": 0.5,
+    "More than 50 years": 55
+}
+years_code_pro["YearsCodePro"] = years_code_pro["YearsCodePro"].replace(years_code_mapping_groups)
+years_code_pro["YearsCodePro"] = pnd.to_numeric(years_code_pro["YearsCodePro"], errors="coerce")
+pt.figure(figsize=(6, 4))
+sbn.boxplot(y=years_code_pro["YearsCodePro"])
+pt.title(" YearsCodePro Column box plot")
+pt.ylabel("YearsCodePro")
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:24.315375Z","iopub.execute_input":"2025-04-02T12:17:24.315704Z","iopub.status.idle":"2025-04-02T12:17:24.476911Z","shell.execute_reply.started":"2025-04-02T12:17:24.315677Z","shell.execute_reply":"2025-04-02T12:17:24.475888Z"}}
+
+org_size = stack_overflow_data_frame[["OrgSize"]].copy()
+
+org_size_mapping_groups = {
+    "Just me - I am a freelancer, sole proprietor, etc.": 1,
+    "2 to 9 employees": 6,
+    "10 to 19 employees": 15,
+    "20 to 99 employees": 60,
+    "100 to 499 employees": 300,
+    "500 to 999 employees": 750,
+    "1,000 to 4,999 employees": 3000,
+    "5,000 to 9,999 employees": 7500,
+    "10,000 or more employees": 10000,
+    "I don’t know": nmp.nan 
+}
+
+
+org_size["OrgSize"] = org_size["OrgSize"].map(org_size_mapping_groups)
+org_size["OrgSize"] = pnd.to_numeric(org_size["OrgSize"], errors="coerce")
+pt.figure(figsize=(6, 4))
+sbn.boxplot(y=org_size["OrgSize"])
+pt.title("OrganisationSize Column box plot")
+pt.ylabel("OrganisationSize")
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:24.478024Z","iopub.execute_input":"2025-04-02T12:17:24.478287Z","iopub.status.idle":"2025-04-02T12:17:24.624544Z","shell.execute_reply.started":"2025-04-02T12:17:24.478265Z","shell.execute_reply":"2025-04-02T12:17:24.623490Z"}}
+
+employment = stack_overflow_data_frame[["Employment"]].copy()
+
+def categorize_employment_groups(position):
+    if "Employed, full-time" in position:
+        return "Full-time Employment"
+    elif "Employed, part-time" in position:
+        return "Part-time Employment"
+    elif "Independent contractor, freelancer, or self-employed" in position:
+        return "Self-employed / Freelance"
+    elif "Student, full-time" in position:
+        return "Full-time Student"
+    elif "Student, part-time" in position:
+        return "Part-time Student"
+    elif "Not employed, but looking for work" in position:
+        return "Unemployed, Looking"
+    elif "Not employed, and not looking for work" in position:
+        return "Not Seeking Employment"
+    elif "Retired" in position:
+        return "Retired"
+    else:
+        return "Other"
+
+
+employment["Employment_Grouped"] = employment["Employment"].apply(categorize_employment_groups)
+employment_counts = employment["Employment_Grouped"].value_counts()
+pt.figure(figsize=(8, 6))
+pt.pie(employment_counts, labels=employment_counts.index, autopct="%1.1f%%", startangle=140, colors=sbn.color_palette("dark"))
+pt.title("distribution of employment (simplified)")
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:24.625435Z","iopub.execute_input":"2025-04-02T12:17:24.625707Z","iopub.status.idle":"2025-04-02T12:17:24.830202Z","shell.execute_reply.started":"2025-04-02T12:17:24.625682Z","shell.execute_reply":"2025-04-02T12:17:24.829021Z"}}
+
+
+education_level_number = stack_overflow_data_frame["EdLevel"].value_counts()
+pt.figure(figsize=(8, 6))
+pt.pie(education_level_number, labels=education_level_number.index, autopct="%1.1f%%", startangle=140, colors=sbn.color_palette("dark"))
+pt.title("distribution of education")
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:24.831268Z","iopub.execute_input":"2025-04-02T12:17:24.831559Z","iopub.status.idle":"2025-04-02T12:17:24.988165Z","shell.execute_reply.started":"2025-04-02T12:17:24.831535Z","shell.execute_reply":"2025-04-02T12:17:24.987169Z"}}
+countries = stack_overflow_data_frame[["Country"]].copy()
+def group_countries_groups(country):
+    if country =="United States of America":
+        country = "USA"
+    elif country == "United Kingdom of Great Britain and Northern Ireland":
+        country = "UK" 
+    elif country == "India":
+        country = "India" 
+    elif country == "Germany":
+        country = "Germany" 
+    else:
+        country = "Others"
+    return country
+    
+countries['mostCountry']  = countries['Country'].astype(str)
+countries['mostCountry'] = countries['mostCountry'].apply(lambda x: group_countries_groups(x))
+countries['mostCountry'].value_counts().plot(kind = 'pie', title = 'Countries pie chart', autopct='%2.0f%%')
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:24.989250Z","iopub.execute_input":"2025-04-02T12:17:24.989644Z","iopub.status.idle":"2025-04-02T12:17:25.503243Z","shell.execute_reply.started":"2025-04-02T12:17:24.989608Z","shell.execute_reply":"2025-04-02T12:17:25.502175Z"}}
+
+
+dev_type_number = stack_overflow_data_frame["DevType"].value_counts()
+pt.figure(figsize=(10, 6))
+sbn.barplot(x=dev_type_number.values, y=dev_type_number.index, palette="dark")
+pt.xlabel("Count")
+pt.ylabel("Developer Type")
+pt.title("developer type distribution ")
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:25.504533Z","iopub.execute_input":"2025-04-02T12:17:25.504916Z","iopub.status.idle":"2025-04-02T12:17:26.139918Z","shell.execute_reply.started":"2025-04-02T12:17:25.504883Z","shell.execute_reply":"2025-04-02T12:17:26.138819Z"}}
+
+stack_overflow_data_frame["LanguageHaveWorkedWith"] = stack_overflow_data_frame["LanguageHaveWorkedWith"].astype(str)  
+programming_languages = stack_overflow_data_frame["LanguageHaveWorkedWith"].str.split(";").explode()  
+language_counts = programming_languages.value_counts()
+pt.figure(figsize=(10, 6))
+sbn.barplot(x=language_counts.values, y=language_counts.index, palette="dark")
+pt.xlabel("Number of Developers")
+pt.ylabel("Programming Languages")
+pt.title("Most Used Programming Languages")
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:26.141008Z","iopub.execute_input":"2025-04-02T12:17:26.141300Z","iopub.status.idle":"2025-04-02T12:17:26.956849Z","shell.execute_reply.started":"2025-04-02T12:17:26.141276Z","shell.execute_reply":"2025-04-02T12:17:26.955784Z"}}
+dev_type_columns = "DevType"  
+salary_columns = "ConvertedCompYearly"  
+
+
+df_expanded = stack_overflow_data_frame.assign(DevType=stack_overflow_data_frame[dev_type_columns].str.split(";")).explode("DevType")
+
+avgerage_salary_by_devType = df_expanded.groupby("DevType")[salary_columns].mean().sort_values(ascending=False)
+
+
+pt.figure(figsize=(12, 6))
+avgerage_salary_by_devType.plot(kind="bar", color="green", edgecolor="black")
+
+
+pt.xlabel("Developer Type", fontsize=12)
+pt.ylabel("Average Annual Compensation (USD)", fontsize=12)
+pt.title("Average Annual Compensation by Developer Type", fontsize=14)
+pt.xticks(rotation=75, ha="right")
+pt.grid(axis="y", linestyle="--", alpha=0.7)
+
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:26.957955Z","iopub.execute_input":"2025-04-02T12:17:26.958262Z","iopub.status.idle":"2025-04-02T12:17:29.321842Z","shell.execute_reply.started":"2025-04-02T12:17:26.958228Z","shell.execute_reply":"2025-04-02T12:17:29.320764Z"}}
+
+df_reshaped = stack_overflow_data_frame[['ConvertedCompYearly', 'LanguageHaveWorkedWith']].copy()
+df_reshaped = df_reshaped.assign(Language=df_reshaped['LanguageHaveWorkedWith'].str.split(';')).explode('Language')
+
+
+avgerage_salaries = df_reshaped.groupby('Language')['ConvertedCompYearly'].mean().sort_values()
+
+pt.figure(figsize=(12, 6))
+sbn.barplot(x=avgerage_salaries.index, y=avgerage_salaries.values, palette="dark")
+pt.xticks(rotation=45, ha='right')
+pt.ylabel("Average Salary (USD)")
+pt.title("Average Salary by Programming Language")
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:29.323023Z","iopub.execute_input":"2025-04-02T12:17:29.323316Z","iopub.status.idle":"2025-04-02T12:17:29.650891Z","shell.execute_reply.started":"2025-04-02T12:17:29.323290Z","shell.execute_reply":"2025-04-02T12:17:29.649811Z"}}
+attribute_x = "Age"
+attribute_y = "WorkExp"
+pt.figure(figsize=(8, 6))
+sbn.scatterplot(x=stack_overflow_data_frame[attribute_x], y=stack_overflow_data_frame[attribute_y], alpha=0.6)
+pt.xlabel(attribute_x)
+pt.ylabel(attribute_y)
+pt.title("scatter plot of age and workExpierence")
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:29.651975Z","iopub.execute_input":"2025-04-02T12:17:29.652233Z","iopub.status.idle":"2025-04-02T12:17:31.315244Z","shell.execute_reply.started":"2025-04-02T12:17:29.652203Z","shell.execute_reply":"2025-04-02T12:17:31.314099Z"}}
+stack_overflow_data_frame = stack_overflow_data_frame.dropna(subset=["ConvertedCompYearly"])
+
+
+Q1 = stack_overflow_data_frame['ConvertedCompYearly'].quantile(0.25)
+Q3 = stack_overflow_data_frame['ConvertedCompYearly'].quantile(0.75)
+IQR = Q3 - Q1
+
+
+stack_overflow_data_frame = stack_overflow_data_frame[(stack_overflow_data_frame['ConvertedCompYearly'] >= (Q1 - 1.5 * IQR)) & (stack_overflow_data_frame['ConvertedCompYearly'] <= (Q3 + 1.5 * IQR))]
+
+
+
+attribute_x = "Age"
+attribute_y = "WorkExp"
+attribute_hue = "ConvertedCompYearly"  
+
+
+pt.figure(figsize=(8, 6))
+sbn.scatterplot(x=stack_overflow_data_frame[attribute_x], y=stack_overflow_data_frame[attribute_y], hue=stack_overflow_data_frame[attribute_hue], palette="coolwarm", alpha=0.6)
+
+
+pt.xlabel(attribute_x)
+pt.ylabel(attribute_y)
+pt.title("scatter plot of age, workexp and convertedcompyearly")
+
+
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:31.316212Z","iopub.execute_input":"2025-04-02T12:17:31.316522Z","iopub.status.idle":"2025-04-02T12:17:32.000956Z","shell.execute_reply.started":"2025-04-02T12:17:31.316495Z","shell.execute_reply":"2025-04-02T12:17:31.999895Z"}}
+label_encoder_columns = ['MainBranch', 'Employment', 'RemoteWork', 'Country',
+                         'Check', 'CodingActivities', 'LearnCode', 
+                         'LearnCodeOnline', 'TechDoc', 'YearsCode', 'YearsCodePro', 
+                         'DevType', 'PurchaseInfluence', 'BuyNewTool', 
+                         'BuildvsBuy', 'TechEndorse',  'Currency', 
+                         'LanguageHaveWorkedWith', 'LanguageWantToWorkWith', 
+                         'LanguageAdmired', 'DatabaseHaveWorkedWith', 
+                         'DatabaseWantToWorkWith', 'DatabaseAdmired', 
+                         'PlatformHaveWorkedWith', 'PlatformWantToWorkWith', 'PlatformAdmired', 'WebframeHaveWorkedWith', 
+                         'WebframeWantToWorkWith', 'WebframeAdmired', 'EmbeddedHaveWorkedWith', 'EmbeddedWantToWorkWith', 
+                         'EmbeddedAdmired', 'MiscTechHaveWorkedWith', 'MiscTechWantToWorkWith', 'MiscTechAdmired', 'ToolsTechHaveWorkedWith',
+                         'ToolsTechWantToWorkWith', 'ToolsTechAdmired', 'NEWCollabToolsHaveWorkedWith', 'NEWCollabToolsWantToWorkWith', 
+                         'NEWCollabToolsAdmired', 'OpSysPersonal use', 'OpSysProfessional use', 'OfficeStackAsyncHaveWorkedWith', 
+                         'OfficeStackAsyncWantToWorkWith', 'OfficeStackAsyncAdmired', 'OfficeStackSyncHaveWorkedWith', 
+                         'OfficeStackSyncWantToWorkWith', 'OfficeStackSyncAdmired', 'AISearchDevHaveWorkedWith', 'AISearchDevWantToWorkWith',
+                         'AISearchDevAdmired', 'NEWSOSites', 'SOVisitFreq', 'SOAccount', 'SOPartFreq', 'SOHow', 'SOComm', 'AISelect', 
+                         'AISent', 'AIBen', 'AIAcc', 'AIComplex', 'AIToolCurrently Using', 'AIToolInterested in Using', 
+                         'AIToolNot interested in Using', 'AINextMuch more integrated', 'AINextNo change', 'AINextMore integrated',
+                         'AINextLess integrated', 'AINextMuch less integrated', 'AIThreat', 'AIEthics', 'AIChallenges', 'TBranch', 'ICorPM', 
+                         'Knowledge_1', 'Knowledge_2', 'Knowledge_3', 'Knowledge_4', 'Knowledge_5', 'Knowledge_6', 'Knowledge_7', 'Knowledge_8', 
+                         'Knowledge_9', 'Frequency_1', 'Frequency_2', 'Frequency_3', 'TimeSearching', 'TimeAnswering', 'Frustration', 'ProfessionalTech',
+                         'ProfessionalCloud', 'ProfessionalQuestion', 'Industry', 'SurveyLength', 'SurveyEase']
+
+label_encoder = LabelEncoder()
+
+
+for x in label_encoder_columns:
+    stack_overflow_data_frame[x] = label_encoder.fit_transform(stack_overflow_data_frame[x])
+
+stack_overflow_data_frame.head()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:32.005857Z","iopub.execute_input":"2025-04-02T12:17:32.006168Z","iopub.status.idle":"2025-04-02T12:17:32.069520Z","shell.execute_reply.started":"2025-04-02T12:17:32.006143Z","shell.execute_reply":"2025-04-02T12:17:32.068468Z"}}
+
+
+stack_overflow_data_frame["Age"] = stack_overflow_data_frame["Age"].str.strip()
+stack_overflow_data_frame["Age"] = stack_overflow_data_frame["Age"].str.lower()  
+print(stack_overflow_data_frame["Age"])
+
+stack_overflow_data_frame["EdLevel"] = stack_overflow_data_frame["EdLevel"].str.strip()
+stack_overflow_data_frame["EdLevel"] = stack_overflow_data_frame["EdLevel"].str.lower()  
+print(stack_overflow_data_frame["EdLevel"])
+
+
+stack_overflow_data_frame["OrgSize"] = stack_overflow_data_frame["OrgSize"].str.strip()
+stack_overflow_data_frame["OrgSize"] = stack_overflow_data_frame["OrgSize"].str.lower()  
+print(stack_overflow_data_frame["OrgSize"])
+
+
+custom_orders = [
+    ["under 18 years old", "18-24 years old", "25-34 years old", 
+     "35-44 years old", "45-54 years old", "55-64 years old", "65 years or older", "prefer not to say"],  # age
+    ["primary/elementary school", 
+    "secondary school (e.g. american high school, german realschule or gymnasium, etc.)", 
+    "some college/university study without earning a degree", 
+    "associate degree (a.a., a.s., etc.)", 
+    "bachelor’s degree (b.a., b.s., b.eng., etc.)", 
+    "master’s degree (m.a., m.s., m.eng., mba, etc.)", 
+    "professional degree (jd, md, ph.d, ed.d, etc.)", 
+    "something else"],# education
+    ["just me - i am a freelancer, sole proprietor, etc.", "2 to 9 employees", "10 to 19 employees", "20 to 99 employees",
+     "100 to 499 employees", "500 to 999 employees" , "1,000 to 4,999 employees", "5,000 to 9,999 employees", "10,000 or more employees", "i don’t know"]
+]
+
+
+ordinal_columns = ["Age", "EdLevel", "OrgSize"]
+
+
+ordinal_encoder = OrdinalEncoder(categories=custom_orders)
+stack_overflow_data_frame[ordinal_columns] = ordinal_encoder.fit_transform(stack_overflow_data_frame[ordinal_columns])
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:32.071881Z","iopub.execute_input":"2025-04-02T12:17:32.072185Z","iopub.status.idle":"2025-04-02T12:17:32.366617Z","shell.execute_reply.started":"2025-04-02T12:17:32.072161Z","shell.execute_reply":"2025-04-02T12:17:32.365529Z"}}
+
+stack_overflow_data_frame = stack_overflow_data_frame.dropna(subset=["ConvertedCompYearly"])
+sbn.histplot(stack_overflow_data_frame["ConvertedCompYearly"], bins=30, kde=True)
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:32.367885Z","iopub.execute_input":"2025-04-02T12:17:32.368278Z","iopub.status.idle":"2025-04-02T12:17:32.936211Z","shell.execute_reply.started":"2025-04-02T12:17:32.368241Z","shell.execute_reply":"2025-04-02T12:17:32.935164Z"}}
+
+
+stack_overflow_data_frame = stack_overflow_data_frame.dropna(subset=["ConvertedCompYearly"])
+
+list_of_correlation_between_convertedCompYearly = [stack_overflow_data_frame.corr()["ConvertedCompYearly"].sort_values(ascending=False)]
+
+print(list_of_correlation_between_convertedCompYearly)
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:32.937455Z","iopub.execute_input":"2025-04-02T12:17:32.937753Z","iopub.status.idle":"2025-04-02T12:17:32.947375Z","shell.execute_reply.started":"2025-04-02T12:17:32.937725Z","shell.execute_reply":"2025-04-02T12:17:32.946237Z"}}
+
+total_of_empty_columns = stack_overflow_data_frame[desired_columns].isnull().sum()
+total_of_empty_columns
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:32.948504Z","iopub.execute_input":"2025-04-02T12:17:32.948891Z","iopub.status.idle":"2025-04-02T12:17:32.969216Z","shell.execute_reply.started":"2025-04-02T12:17:32.948852Z","shell.execute_reply":"2025-04-02T12:17:32.968211Z"}}
+# check for erroneous valued with age and work experience
+
+error_values = {}
+        
+for col in ["Age", "WorkExp", "OrgSize", "YearsCodePro"]:
+    if col in stack_overflow_data_frame.columns:
+        error_values[col] = stack_overflow_data_frame[(stack_overflow_data_frame[col] < 0) | (stack_overflow_data_frame[col] > 100)].shape[0]
+        
+for col, sum in error_values.items():
+    print(col + ": " + str(sum) + " erroneous values")
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:32.970566Z","iopub.execute_input":"2025-04-02T12:17:32.970947Z","iopub.status.idle":"2025-04-02T12:17:33.009639Z","shell.execute_reply.started":"2025-04-02T12:17:32.970909Z","shell.execute_reply":"2025-04-02T12:17:33.008627Z"}}
+outliers = {}
+for col in desired_columns:
+    if stack_overflow_data_frame[col].dtype in [nmp.float64, nmp.int64]: 
+        Q1 = stack_overflow_data_frame[col].quantile(0.25)
+        Q3 = stack_overflow_data_frame[col].quantile(0.75)
+        IQR = Q3 - Q1
+        lower_bound = Q1 - 1.5 * IQR
+        upper_bound = Q3 + 1.5 * IQR
+        outliers[col] = stack_overflow_data_frame[(stack_overflow_data_frame[col] < lower_bound) | (stack_overflow_data_frame[col] > upper_bound)].shape[0]
+print("\nOutliers:")
+for col, sum in outliers.items():
+    print(col + ": " + str(sum) + " outliers detected")
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:33.010665Z","iopub.execute_input":"2025-04-02T12:17:33.010996Z","iopub.status.idle":"2025-04-02T12:17:33.054596Z","shell.execute_reply.started":"2025-04-02T12:17:33.010969Z","shell.execute_reply":"2025-04-02T12:17:33.053625Z"}}
+def delete_outliers(df, column):
+    Q1 = df[column].quantile(0.25)
+    Q3 = df[column].quantile(0.75)
+    IQR = Q3 - Q1
+    lower_bound = Q1 - 1.5 * IQR
+    upper_bound = Q3 + 1.5 * IQR
+    return df[(df[column] >= lower_bound) & (df[column] <= upper_bound)]
+
+
+for col in desired_columns:
+    stack_overflow_data_frame = delete_outliers(stack_overflow_data_frame, col)
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:33.055472Z","iopub.execute_input":"2025-04-02T12:17:33.055744Z","iopub.status.idle":"2025-04-02T12:17:33.086537Z","shell.execute_reply.started":"2025-04-02T12:17:33.055721Z","shell.execute_reply":"2025-04-02T12:17:33.085402Z"}}
+outliers = {}
+for col in desired_columns:
+    if stack_overflow_data_frame[col].dtype in [nmp.float64, nmp.int64]:  
+        Q1 = stack_overflow_data_frame[col].quantile(0.25)
+        Q3 = stack_overflow_data_frame[col].quantile(0.75)
+        IQR = Q3 - Q1
+        lower_bound = Q1 - 1.5 * IQR
+        upper_bound = Q3 + 1.5 * IQR
+        outliers[col] = stack_overflow_data_frame[(stack_overflow_data_frame[col] < lower_bound) | (stack_overflow_data_frame[col] > upper_bound)].shape[0]
+print("\nOutliers:")
+for col, sum in outliers.items():
+    print(col + ": " + str(sum) + " outliers detected")
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:33.087729Z","iopub.execute_input":"2025-04-02T12:17:33.088107Z","iopub.status.idle":"2025-04-02T12:17:34.164655Z","shell.execute_reply.started":"2025-04-02T12:17:33.088070Z","shell.execute_reply":"2025-04-02T12:17:34.163620Z"}}
+
+
+ 
+
+
+columns_used = ["Employment", "EdLevel", "OrgSize", "DevType", "LanguageHaveWorkedWith", "Country", "Age", "WorkExp", "YearsCodePro"]
+X = stack_overflow_data_frame.dropna(subset=columns_used)[columns_used]
+
+
+kmeans = KMeans()
+
+visualizer = KElbowVisualizer(kmeans, k=(2, 10), metric="distortion", timings=False)
+visualizer.fit(X)  
+visualizer.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:34.165983Z","iopub.execute_input":"2025-04-02T12:17:34.166412Z","iopub.status.idle":"2025-04-02T12:17:50.143350Z","shell.execute_reply.started":"2025-04-02T12:17:34.166372Z","shell.execute_reply":"2025-04-02T12:17:50.142114Z"}}
+
+for k in range(2,10):
+
+    km =  KMeans(k, random_state=1,tol=1e-04,)
+    visualizer = SilhouetteVisualizer(km, colors='plasma')
+
+    visualizer.fit(X)       
+    visualizer.show()        
+    print(visualizer.silhouette_score_)
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:50.144586Z","iopub.execute_input":"2025-04-02T12:17:50.144964Z","iopub.status.idle":"2025-04-02T12:17:50.159352Z","shell.execute_reply.started":"2025-04-02T12:17:50.144932Z","shell.execute_reply":"2025-04-02T12:17:50.158175Z"}}
+median = stack_overflow_data_frame['ConvertedCompYearly'].median() 
+stack_overflow_data_frame['highIncome'] = stack_overflow_data_frame['ConvertedCompYearly'].apply(lambda x:0 if x <= median else 1) 
+stack_overflow_data_frame['highIncome'].head()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:50.160315Z","iopub.execute_input":"2025-04-02T12:17:50.160609Z","iopub.status.idle":"2025-04-02T12:17:50.467565Z","shell.execute_reply.started":"2025-04-02T12:17:50.160585Z","shell.execute_reply":"2025-04-02T12:17:50.466435Z"}}
+median_income = stack_overflow_data_frame['ConvertedCompYearly'].median()
+
+kmeans = KMeans(n_clusters=3, init="k-means++", random_state=42, n_init=10)
+
+stack_overflow_data_frame.loc[X.index, 'ClusterLabel'] = kmeans.fit_predict(X)
+# Create income label
+stack_overflow_data_frame['IncomeLabel'] = stack_overflow_data_frame['ConvertedCompYearly'].apply(lambda x: 'Low' if x <= median_income else 'High')
+
+# Check distribution
+stack_overflow_data_frame['IncomeLabel'].value_counts()
+pt.figure(figsize=(8, 5))
+sbn.countplot(x="ClusterLabel", hue="IncomeLabel", data=stack_overflow_data_frame, palette="dark")
+pt.title("Income Group cluster distribution")
+pt.xlabel("ClusterLabel")
+pt.ylabel("Number of Developers")
+pt.legend(title="Income Group", labels=["Low Income", "High Income"])
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:50.468616Z","iopub.execute_input":"2025-04-02T12:17:50.468931Z","iopub.status.idle":"2025-04-02T12:17:51.004705Z","shell.execute_reply.started":"2025-04-02T12:17:50.468906Z","shell.execute_reply":"2025-04-02T12:17:51.003551Z"}}
+pt.figure(figsize=(12, 5))
+
+
+pt.subplot(1, 2, 1)
+sbn.heatmap(stack_overflow_data_frame[stack_overflow_data_frame["IncomeLabel"] == "Low"].groupby("ClusterLabel")[["Age", "WorkExp", "YearsCodePro"]].mean(), 
+            annot=True, cmap="coolwarm")
+pt.title("Cluster Characteristics low income")
+
+
+pt.subplot(1, 2, 2)
+sbn.heatmap(stack_overflow_data_frame[stack_overflow_data_frame["IncomeLabel"] == "High"].groupby("ClusterLabel")[["Age", "WorkExp", "YearsCodePro"]].mean(), 
+            annot=True, cmap="coolwarm")
+pt.title("Cluster Characteristics high income")
+
+pt.tight_layout()
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:51.005922Z","iopub.execute_input":"2025-04-02T12:17:51.006260Z","iopub.status.idle":"2025-04-02T12:17:51.358365Z","shell.execute_reply.started":"2025-04-02T12:17:51.006217Z","shell.execute_reply":"2025-04-02T12:17:51.357234Z"}}
+pt.figure(figsize=(12, 6))
+sbn.boxplot(x="ClusterLabel", y="YearsCodePro", hue="IncomeLabel", data=stack_overflow_data_frame, palette="viridis")
+pt.title("Years of Coding Experience - Clusters - Split by Income")
+pt.xlabel("Cluster")
+pt.ylabel("Years of Professional Coding")
+pt.legend(title="Income Group")
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:51.359497Z","iopub.execute_input":"2025-04-02T12:17:51.359772Z","iopub.status.idle":"2025-04-02T12:17:51.947218Z","shell.execute_reply.started":"2025-04-02T12:17:51.359749Z","shell.execute_reply":"2025-04-02T12:17:51.946152Z"}}
+pt.figure(figsize=(12, 6))
+sbn.boxplot(x="ClusterLabel", y="WorkExp", hue="IncomeLabel", data=stack_overflow_data_frame, palette="viridis")
+pt.title("Work Experience across Clusters - Split by Income")
+pt.xlabel("Cluster")
+pt.ylabel("Years of Work Experience")
+pt.legend(title="Income Group")
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:17:51.948352Z","iopub.execute_input":"2025-04-02T12:17:51.948641Z","iopub.status.idle":"2025-04-02T12:18:18.436357Z","shell.execute_reply.started":"2025-04-02T12:17:51.948602Z","shell.execute_reply":"2025-04-02T12:18:18.435246Z"}}
+
+
+X['ClusterLabel'] = stack_overflow_data_frame['ClusterLabel']
+
+y = stack_overflow_data_frame.loc[X.index, "highIncome"]
+
+X_train, X_test, y_train, y_test = selection_model.train_test_split(X, y, test_size=0.3, random_state=42)
+
+
+parameters_tuning_grid = {
+    'n_neighbors': range(1, 21), 
+    'weights': ['uniform', 'distance'], 
+    'metric': ['euclidean', 'manhattan', 'minkowski']  
+}
+
+knn = KNeighborsClassifier()
+
+search_grid = GridSearchCV(knn, parameters_tuning_grid, cv=5, scoring='accuracy')
+search_grid.fit(X_train, y_train)
+best_params = search_grid.best_params_
+print("Best Parameters:", best_params)
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:18:18.437396Z","iopub.execute_input":"2025-04-02T12:18:18.437668Z","iopub.status.idle":"2025-04-02T12:18:18.648384Z","shell.execute_reply.started":"2025-04-02T12:18:18.437634Z","shell.execute_reply":"2025-04-02T12:18:18.647354Z"}}
+scaler = StandardScaler()
+X_train_scaled = scaler.fit_transform(X_train)
+X_test_scaled = scaler.transform(X_test)
+knn = KNeighborsClassifier(n_neighbors=13, weights='distance', metric='manhattan') 
+knn.fit(X_train_scaled, y_train)
+
+y_predict = knn.predict(X_test_scaled) 
+accuracy = accuracy_score(y_test, y_predict)
+print("Accuracy score is ", accuracy)
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:18:18.649497Z","iopub.execute_input":"2025-04-02T12:18:18.649885Z","iopub.status.idle":"2025-04-02T12:18:18.849843Z","shell.execute_reply.started":"2025-04-02T12:18:18.649849Z","shell.execute_reply":"2025-04-02T12:18:18.848807Z"}}
+Confusion_matrix = confusion_matrix(y_test, y_predict)
+
+pt.figure(figsize=(6,4))
+sbn.heatmap(Confusion_matrix, annot=True, fmt="d", cmap="Blues", xticklabels=["Negative", "Positive"], yticklabels=["Negative", "Positive"])
+pt.xlabel("Predicted Label")
+pt.ylabel("True Label")
+pt.title("KNN Confusion matrix")
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:18:18.850743Z","iopub.execute_input":"2025-04-02T12:18:18.850994Z","iopub.status.idle":"2025-04-02T12:18:25.061527Z","shell.execute_reply.started":"2025-04-02T12:18:18.850972Z","shell.execute_reply":"2025-04-02T12:18:25.060408Z"}}
+X = stack_overflow_data_frame[columns_used]
+y = stack_overflow_data_frame["IncomeLabel"]
+
+y = LabelEncoder().fit_transform(y) 
+dt = DecisionTreeClassifier(random_state=42)
+
+
+parameters_tuning_grid = {
+    'criterion': ['gini', 'entropy'],  
+    'max_depth': [3, 5, 10, None], 
+    'min_samples_split': [2, 5, 10],  
+    'min_samples_leaf': [1, 2, 4]  
+}
+
+search_grid = GridSearchCV(dt, parameters_tuning_grid, cv=5, scoring='accuracy')
+search_grid.fit(X_train, y_train)
+best_params = search_grid.best_params_
+print("Best Parameters:", best_params)
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:18:25.062616Z","iopub.execute_input":"2025-04-02T12:18:25.062928Z","iopub.status.idle":"2025-04-02T12:18:39.993803Z","shell.execute_reply.started":"2025-04-02T12:18:25.062903Z","shell.execute_reply":"2025-04-02T12:18:39.992761Z"}}
+
+X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+
+
+clf = DecisionTreeClassifier(criterion="entropy", max_depth=10, min_samples_leaf = 1, min_samples_split = 10, random_state=42)
+clf.fit(X_train, y_train)
+
+
+y_pred = clf.predict(X_test)
+accuracy = accuracy_score(y_test, y_pred)
+print("Decision Tree Accuracy:", round(accuracy, 2))
+
+
+
+pt.figure(figsize=(15, 8))
+tree.plot_tree(clf, feature_names=columns_used, class_names=["Low-Income", "High-Income"], filled=True, fontsize=8)
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:18:39.995029Z","iopub.execute_input":"2025-04-02T12:18:39.995402Z","iopub.status.idle":"2025-04-02T12:18:40.200437Z","shell.execute_reply.started":"2025-04-02T12:18:39.995369Z","shell.execute_reply":"2025-04-02T12:18:40.199191Z"}}
+Confusion_matrix = confusion_matrix(y_test, y_pred)
+
+pt.figure(figsize=(6,4))
+sbn.heatmap(Confusion_matrix, annot=True, fmt="d", cmap="Blues", xticklabels=["Negative", "Positive"], yticklabels=["Negative", "Positive"])
+pt.xlabel("Predicted Label")
+pt.ylabel("True Label")
+pt.title("Decision Tree confusion matrix")
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:18:40.201291Z","iopub.execute_input":"2025-04-02T12:18:40.201574Z","iopub.status.idle":"2025-04-02T12:19:35.312974Z","shell.execute_reply.started":"2025-04-02T12:18:40.201552Z","shell.execute_reply":"2025-04-02T12:19:35.311850Z"}}
+log_reg = LogisticRegression(max_iter=1000)
+parameters_tuning_grid = {
+    'C': [0.01, 0.1, 1, 10, 100], 
+    'penalty': ['l1', 'l2'],  
+    'solver': ['liblinear', 'saga'] 
+}
+
+
+search_grid = GridSearchCV(log_reg, parameters_tuning_grid, cv=5, scoring='accuracy')
+search_grid.fit(X_train, y_train)
+
+
+best_params = search_grid.best_params_
+print("Best Parameters:", best_params)
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:19:35.314172Z","iopub.execute_input":"2025-04-02T12:19:35.314529Z","iopub.status.idle":"2025-04-02T12:19:35.416172Z","shell.execute_reply.started":"2025-04-02T12:19:35.314487Z","shell.execute_reply":"2025-04-02T12:19:35.415234Z"}}
+log_reg = LogisticRegression(C=10, penalty='l1', solver='liblinear', max_iter=1000)
+
+log_reg.fit(X_train, y_train)
+
+
+y_pred = log_reg.predict(X_test)
+
+
+accuracy = accuracy_score(y_test, y_pred)
+print("Accuracy: " + str(round(accuracy, 4)))
+
+
+print(classification_report(y_test, y_pred))
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:19:35.417239Z","iopub.execute_input":"2025-04-02T12:19:35.417550Z","iopub.status.idle":"2025-04-02T12:19:35.632140Z","shell.execute_reply.started":"2025-04-02T12:19:35.417523Z","shell.execute_reply":"2025-04-02T12:19:35.631057Z"}}
+Confusion_matrix = confusion_matrix(y_test, y_pred)
+
+# Plot confusion matrix using Seaborn
+pt.figure(figsize=(6,4))
+sbn.heatmap(Confusion_matrix, annot=True, fmt="d", cmap="Blues", xticklabels=["Negative", "Positive"], yticklabels=["Negative", "Positive"])
+pt.xlabel("Predicted Label")
+pt.ylabel("True Label")
+pt.title("Logistic Regression confusion matrix")
+pt.show()
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:19:35.633248Z","iopub.execute_input":"2025-04-02T12:19:35.633556Z","iopub.status.idle":"2025-04-02T12:19:36.766845Z","shell.execute_reply.started":"2025-04-02T12:19:35.633530Z","shell.execute_reply":"2025-04-02T12:19:36.765784Z"}}
+
+randomforest = RandomForestClassifier(n_estimators=100, random_state=42)
+randomforest.fit(X_train, y_train)
+rf_pred = randomforest.predict(X_test)
+Confusion_matrix = confusion_matrix(y_test, y_pred)
+
+pt.figure(figsize=(6,4))
+sbn.heatmap(Confusion_matrix, annot=True, fmt="d", cmap="Blues", xticklabels=["Negative", "Positive"], yticklabels=["Negative", "Positive"])
+pt.xlabel("Predicted Label")
+pt.ylabel("True Label")
+pt.title("Random Forest confusion matrix")
+pt.show()
+rf_accuracy = accuracy_score(y_test, rf_pred)
+print("Random Forest Accuracy: " + str(round(rf_accuracy, 4)))
+
+# %% [code] {"jupyter":{"outputs_hidden":false},"execution":{"iopub.status.busy":"2025-04-02T12:19:36.767704Z","iopub.execute_input":"2025-04-02T12:19:36.767947Z","iopub.status.idle":"2025-04-02T12:19:37.725539Z","shell.execute_reply.started":"2025-04-02T12:19:36.767926Z","shell.execute_reply":"2025-04-02T12:19:37.724443Z"}}
+gradientboosting = GradientBoostingClassifier(n_estimators=100, random_state=42)
+gradientboosting.fit(X_train, y_train)
+gb_pred = gradientboosting.predict(X_test)
+
+gb_accuracy = accuracy_score(y_test, gb_pred)
+
+Confusion_matrix = confusion_matrix(y_test, y_pred)
+
+
+pt.figure(figsize=(6,4))
+sbn.heatmap(Confusion_matrix, annot=True, fmt="d", cmap="Blues", xticklabels=["Negative", "Positive"], yticklabels=["Negative", "Positive"])
+pt.xlabel("Predicted Label")
+pt.ylabel("True Label")
+pt.title("Confusion Matrix for Gradient Boosting")
+pt.show()
+
+print("Gradient Boosting Accuracy:", round(gb_accuracy, 4))
+
+
+combined_predictions = (rf_pred + gb_pred) / 2  
+combined_predictions = [1 if x >= 0.5 else 0 for x in combined_predictions]  
+
+combined_accuracy = accuracy_score(y_test, combined_predictions)
+print("Combined Model Accuracy: " + str(round(combined_accuracy, 4)))
